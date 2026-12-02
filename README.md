@@ -20,7 +20,10 @@ Passkey (WebAuthn) login for the [Sulu](https://sulu.io) admin, managed in the u
 
 ## Requirements
 
-Sulu 3 with PHP 8.4 or newer, Doctrine DBAL 4 and the skeleton's `admin` firewall with `json_login`. `security.yaml` needs no change.
+Sulu 3 with PHP 8.4 or newer, Doctrine DBAL 4, `symfony/security-http` 7.4.23 or newer and the skeleton's `admin`
+firewall with `json_login`. `security.yaml` needs no change.
+
+Changes between versions are listed in [CHANGELOG.md](CHANGELOG.md) (German: [CHANGELOG.de.md](CHANGELOG.de.md)).
 
 The migration creates its table through Doctrine's schema, so it is not tied to MySQL: MariaDB and PostgreSQL get
 their own SQL. The tests of this bundle run against MySQL only.

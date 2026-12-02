@@ -20,6 +20,8 @@ security:
             pattern: ^/admin(\/|$)
             lazy: true
             provider: sulu
+            # An application's own checker: the passkey login has to respect what it refuses, as every other login does.
+            user_checker: Actualizer\SuluPasskey\Tests\Application\PostAuthUserChecker
             entry_point: sulu_security.authentication_entry_point
             json_login:
                 check_path: sulu_admin.login_check
@@ -62,3 +64,6 @@ sulu_security:
 
 sulu_passkey:
     sender: admin@example.test
+
+services:
+    Actualizer\SuluPasskey\Tests\Application\PostAuthUserChecker: ~
