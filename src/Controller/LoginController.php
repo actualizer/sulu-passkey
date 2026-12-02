@@ -23,6 +23,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
 /**
  * The public side of the login. /admin/p/ is the one path Sulu's access_control already leaves open, which is why no
@@ -79,7 +80,16 @@ final class LoginController extends AbstractController
         }
 
         // json_login's success response is dropped: it depends on the request type, and this route only speaks JSON.
-        $this->security->login($user, 'json_login', PasskeyTokenListener::FIREWALL, attributes: [PasskeyTokenListener::CREDENTIAL_ATTRIBUTE => $passkey->getId()]);
+        try {
+            $this->security->login($user, 'json_login', PasskeyTokenListener::FIREWALL, attributes: [PasskeyTokenListener::CREDENTIAL_ATTRIBUTE => $passkey->getId()]);
+        } catch (AuthenticationException $exception) {
+            // The firewall's user checker refused the account (checkPreAuth, and since Symfony 7.4.23 checkPostAuth as
+            // well), as it does for a password login. Answered here: the firewall's entry point would answer in its own
+            // format, not with the JSON the login button reads.
+            $this->logger->notice('Passkey admin authentication failed', Refusal::context($exception));
+
+            return $this->failed();
+        }
 
         // Stamped only now: a refused login must not look like a recent use.
         $passkey->setLastUsedAt(new \DateTimeImmutable());

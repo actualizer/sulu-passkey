@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Actualizer\SuluPasskey\Tests\Functional;
 
 use Actualizer\SuluPasskey\Entity\PasskeyCredential;
+use Actualizer\SuluPasskey\Tests\Application\PostAuthUserChecker;
 
 final class PasskeyLoginTest extends FunctionalTestCase
 {
@@ -75,6 +76,36 @@ final class PasskeyLoginTest extends FunctionalTestCase
     public function testAUserWithoutARoleInTheAdminSystemIsRefused(): void
     {
         $this->passkeyLogin($this->enroll($this->createUser(system: 'Website')));
+
+        self::assertResponseStatusCodeSame(401);
+        $this->assertNotLoggedIn();
+    }
+
+    public function testAUserTheFirewallsUserCheckerRefusesAfterAuthenticationIsRefused(): void
+    {
+        $user = $this->createUser();
+        $user->setUsername(PostAuthUserChecker::REFUSED_PREFIX . $user->getUsername());
+        $this->entityManager()->flush();
+
+        $this->passkeyLogin($this->enroll($user));
+
+        self::assertResponseStatusCodeSame(401);
+        // The bundle's own refusal, not whatever the firewall's entry point answers to an exception it catches.
+        self::assertSame('Passkey login failed.', $this->json()['message'] ?? null);
+        $this->assertNotLoggedIn();
+        $this->entityManager()->clear();
+        $passkey = $this->entityManager()->getRepository(PasskeyCredential::class)->findOneBy(['user' => $user->getId()]);
+        self::assertNotNull($passkey);
+        self::assertNull($passkey->getLastUsedAt());
+    }
+
+    public function testThePasswordLoginRefusesTheSameUser(): void
+    {
+        $user = $this->createUser();
+        $user->setUsername(PostAuthUserChecker::REFUSED_PREFIX . $user->getUsername());
+        $this->entityManager()->flush();
+
+        $this->passwordLogin($user);
 
         self::assertResponseStatusCodeSame(401);
         $this->assertNotLoggedIn();
